@@ -1,0 +1,46 @@
+# Pre-commit hooks configuration
+# Implements ai-coding-security-policy.md Section 10.1 (Pre-Commit Gates)
+
+repos:
+  # Secret scanning
+  # Note: TruffleHog requires specific setup, skipping for initial commit
+  # Users can run manually: trufflehog filesystem . --only-verified
+  # - repo: https://github.com/trufflesecurity/trufflehog
+  #   rev: v3.63.2
+  #   hooks:
+  #     - id: trufflehog
+
+  # Python security checks
+  # Note: Bandit may have dependency issues, skipping for now
+  # - repo: https://github.com/PyCQA/bandit
+  #   rev: 1.7.5
+  #   hooks:
+  #     - id: bandit
+  #       args: ['-ll', '-r', 'src/']
+
+  # Custom security checks
+  - repo: local
+    hooks:
+      # Block shell injection vectors
+      - id: check-shell-injection
+        name: Check for shell=True
+        entry: bash
+        args: ['-c', 'if grep -r "shell=True" --include="*.py" .; then echo "ERROR: shell=True detected"; exit 1; fi']
+        language: system
+        pass_filenames: false
+
+      # Block SQL string concatenation (if applicable)
+      - id: check-sql-concatenation
+        name: Check for SQL string concatenation
+        entry: bash
+        args: ['-c', 'if grep -rE "\\.execute\\(f\\\"|\\.execute\\(\\\".*\\{|executemany\\(f\\\"" --include="*.py" .; then echo "ERROR: SQL concatenation detected"; exit 1; fi']
+        language: system
+        pass_filenames: false
+
+      # Block dangerous functions (except in addon.py where exec is needed for Blender)
+      - id: check-dangerous-functions
+        name: Check for eval/exec
+        entry: bash
+        args: ['-c', 'if grep -rE "eval\\(|exec\\(|__import__\\(" --include="*.py" . | grep -v "addon.py" | grep -v "# ALLOWED"; then echo "WARNING: Dangerous function detected"; exit 1; fi']
+        language: system
+        pass_filenames: false

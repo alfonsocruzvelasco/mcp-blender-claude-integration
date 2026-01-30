@@ -1,0 +1,35 @@
+# Cursor Rules for Blender MCP
+
+## Scope
+- Work only within this repository
+- Never access files outside this directory
+- Follow security best practices
+
+## Workflow
+- Always propose diffs before applying
+- Max 200 lines changed per iteration
+- Include test command or repro steps
+- One task per prompt
+
+## Style
+- Follow existing code style
+- No refactors unless explicitly requested
+- No new dependencies without approval
+- Use type hints where appropriate
+
+## Security
+- Never hardcode API keys or secrets
+- All user inputs must be validated
+- File paths must be validated to prevent traversal
+- Use parameterized queries/commands (no string concatenation)
+
+## Testing
+- Include validation commands for any changes
+- Test MCP server connection before committing
+- Verify Blender addon functionality
+
+## Documentation
+- Update README.md for significant changes
+- Document API changes in docstrings
+- Keep examples up to date
+
