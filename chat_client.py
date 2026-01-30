@@ -32,10 +32,10 @@ def parse_json_content(content):
 async def print_available_tools(session):
     """Fetch and print all available tools in a structured format."""
     tools_result = await session.list_tools()
-    
+
     print("\n=== AVAILABLE BLENDER MCP TOOLS ===")
     print(f"Total tools: {len(tools_result.tools)}\n")
-    
+
     # Group tools by category based on their name patterns
     categories = {}
     for tool in tools_result.tools:
@@ -56,12 +56,12 @@ async def print_available_tools(session):
             category = "Animation Tools"
         else:
             category = "Other Tools"
-            
+
         # Add tool to its category
         if category not in categories:
             categories[category] = []
         categories[category].append(tool)
-    
+
     # Print tools by category
     for category, tools in sorted(categories.items()):
         print(f"[{category}]")
@@ -70,7 +70,7 @@ async def print_available_tools(session):
             desc = tool.description.split('\n')[0] if '\n' in tool.description else tool.description
             print(f"  - {tool.name}: {desc}")
         print()
-    
+
     print("=== END OF TOOLS LIST ===\n")
     return tools_result.tools
 
@@ -104,7 +104,7 @@ async def run():
             scene_result = await session.call_tool("get_scene_info", arguments={})
             # Parse the scene data
             scene_data = parse_json_content(scene_result.content)
-            
+
             if isinstance(scene_data, dict):
                 print(f"Scene name: {scene_data.get('name', 'Unknown')}")
                 print(f"Objects in scene: {len(scene_data.get('objects', []))}")
@@ -113,11 +113,11 @@ async def run():
                     print(f"  - {obj.get('name')}: {obj.get('type')} at {obj.get('location')}")
             else:
                 print(f"Scene data (raw): {scene_data}")
-            
+
             # Create a simple cube
             print("\nCreating a cube...")
             cube_result = await session.call_tool(
-                "create_object", 
+                "create_object",
                 arguments={
                     "type": "CUBE",
                     "name": "MCP_Cube",
@@ -127,6 +127,26 @@ async def run():
             )
             print(f"Result: {extract_text(cube_result.content)}")
 
+            print("\nMoving cube...")
+            move_result = await session.call_tool(
+                "modify_object",
+                arguments={
+                    "name": "MCP_Cube",
+                    "location": [2.0, 0.0, 0.0]
+                }
+            )
+            print("Move result:", extract_text(move_result.content))
+
+            print("\nChanging cube material to red...")
+            color_result = await session.call_tool(
+                "set_material",
+                arguments={
+                    "name": "MCP_Cube",
+                    "color": [1.0, 0.0, 0.0, 1.0]
+                }
+            )
+            print("Color result:", extract_text(color_result.content))
+
             # Get the cube info
             print("\nGetting cube info...")
             cube_info_result = await session.call_tool(
@@ -134,7 +154,105 @@ async def run():
                 arguments={"object_name": "MCP_Cube"}
             )
             cube_data = parse_json_content(cube_info_result.content)
-            
+
+            print("\nCreating a sphere...")
+            sphere_result = await session.call_tool(
+                "create_object",
+                arguments={
+                    "type": "SPHERE",
+                    "name": "MCP_Sphere",
+                    "location": [0.0, 2.0, 0.0]
+                }
+            )
+            print("Sphere result:", extract_text(sphere_result.content))
+
+            print("\nRotating sphere...")
+            await session.call_tool(
+                "modify_object",
+                arguments={
+                    "name": "MCP_Sphere",
+                    "rotation": [0.0, 0.0, 1.57]  # 90 degrees in radians
+                }
+            )
+
+            print("\nAdding red material...")
+            await session.call_tool(
+                "set_material",
+                arguments={
+                    "object_name": "MCP_Cube",
+                    "color": [1.0, 0.1, 0.1, 1.0],  # RGBA
+                    "metallic": 0.2,
+                    "roughness": 0.4,
+                },
+            )
+
+            print("\nCreating cinematic light...")
+            await session.call_tool(
+                "create_object",
+                arguments={
+                    "type": "LIGHT",
+                    "name": "MCP_KeyLight",
+                    "location": [3, -3, 5],
+                    "rotation": [0.9, 0.0, 0.7],
+                    "light_type": "AREA",
+                    "energy": 1500
+                }
+            )
+
+            print("\nMoving camera...")
+            await session.call_tool(
+                "modify_object",
+                arguments={
+                    "name": "Camera",
+                    "location": [6, -6, 4],
+                    "rotation": [1.1, 0, 0.9]
+                }
+            )
+
+            print("\nCreating ground plane...")
+            await session.call_tool(
+                "create_object",
+                arguments={
+                    "type": "PLANE",
+                    "name": "Ground",
+                    "location": [0, 0, -1],
+                    "scale": [6, 6, 1]
+                }
+            )
+
+            await session.call_tool(
+                "set_material",
+                arguments={
+                    "name": "Ground",
+                    "color": [0.8, 0.8, 0.8, 1],
+                    "roughness": 0.9
+                }
+            )
+
+            print("\nAnimating cube rotation...")
+            await session.call_tool(
+                "animate_object",
+                arguments={
+                    "name": "MCP_Cube",
+                    "property": "rotation",
+                    "keyframes": [
+                        {"frame": 1, "value": [0, 0, 0]},
+                        {"frame": 120, "value": [0, 0, 6.28]}  # full spin
+                    ]
+                }
+            )
+
+            print("\nSetting background...")
+            await session.call_tool(
+                "execute_blender_code",
+                arguments={
+                    "code": """
+            import bpy
+            bpy.data.worlds["World"].node_tree.nodes["Background"].inputs[0].default_value = (0.02, 0.02, 0.05, 1)
+            """
+                }
+            )
+
             if isinstance(cube_data, dict):
                 print(f"Cube name: {cube_data.get('name')}")
                 print(f"Cube type: {cube_data.get('type')}")
